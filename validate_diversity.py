@@ -1,14 +1,66 @@
+import argparse
+import sys
 from pathlib import Path
 from collections import Counter
 
 import pandas as pd
+
+# Windows-Konsolen (cp1252): Unicode-Symbole/Texte sauber ausgeben
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 # ============================================================
 # KONFIGURATION
 # ============================================================
 
-SPLIT_DIR = Path("dataset_split_dataset_5")
+# Default, falls kein --dataset / --dir übergeben wird
+DEFAULT_SPLIT_DIR = Path("dataset_split_dataset_5")
+
+parser = argparse.ArgumentParser(
+    description="Validiert die Kategorie-Diversität eines Splits."
+)
+
+parser.add_argument(
+    "--dataset",
+    type=str,
+    default=None,
+    help=(
+        "Datensatzname wie in create_split: "
+        "prüft den Ordner dataset_split_<NAME> "
+        "(z. B. --dataset unsplash_1)"
+    )
+)
+
+parser.add_argument(
+    "--dir",
+    type=Path,
+    default=None,
+    help=(
+        "Direkter Pfad zum Split-Ordner "
+        "(überschreibt --dataset)"
+    )
+)
+
+parser.add_argument(
+    "--summary",
+    action="store_true",
+    help=(
+        "Nur eine Kurzübersicht ausgeben: "
+        "grösste Abweichung + Anzahl vertretener "
+        "Kategorien pro Split (kein Kategorietableau)"
+    )
+)
+
+args = parser.parse_args()
+
+if args.dir is not None:
+    SPLIT_DIR = args.dir
+elif args.dataset is not None:
+    SPLIT_DIR = Path(f"dataset_split_{args.dataset}")
+else:
+    SPLIT_DIR = DEFAULT_SPLIT_DIR
+
+print(f"Split-Ordner: {SPLIT_DIR}")
 
 TRAIN_FILE = SPLIT_DIR / "train.csv"
 VAL_FILE = SPLIT_DIR / "val.csv"
@@ -96,22 +148,24 @@ all_categories = sorted(
 # VERTEILUNG ANALYSIEREN
 # ============================================================
 
-print("\n========================================")
-print("KATEGORIEVERTEILUNG")
-print("========================================")
+if not args.summary:
 
-print(
-    f"{'Kategorie':20s}"
-    f"{'Gesamt':>8s}"
-    f"{'Train':>8s}"
-    f"{'Val':>8s}"
-    f"{'Test':>8s}"
-    f"{'Train %':>10s}"
-    f"{'Val %':>10s}"
-    f"{'Test %':>10s}"
-)
+    print("\n========================================")
+    print("KATEGORIEVERTEILUNG")
+    print("========================================")
 
-print("-" * 94)
+    print(
+        f"{'Kategorie':20s}"
+        f"{'Gesamt':>8s}"
+        f"{'Train':>8s}"
+        f"{'Val':>8s}"
+        f"{'Test':>8s}"
+        f"{'Train %':>10s}"
+        f"{'Val %':>10s}"
+        f"{'Test %':>10s}"
+    )
+
+    print("-" * 94)
 
 
 results = []
@@ -153,16 +207,18 @@ for category in all_categories:
         "max_deviation": max_deviation
     })
 
-    print(
-        f"{category:20s}"
-        f"{total:8d}"
-        f"{train:8d}"
-        f"{val:8d}"
-        f"{test:8d}"
-        f"{train_percentage * 100:9.2f}%"
-        f"{val_percentage * 100:9.2f}%"
-        f"{test_percentage * 100:9.2f}%"
-    )
+    if not args.summary:
+
+        print(
+            f"{category:20s}"
+            f"{total:8d}"
+            f"{train:8d}"
+            f"{val:8d}"
+            f"{test:8d}"
+            f"{train_percentage * 100:9.2f}%"
+            f"{val_percentage * 100:9.2f}%"
+            f"{test_percentage * 100:9.2f}%"
+        )
 
 
 # ============================================================
@@ -204,45 +260,50 @@ test_categories = set(test_counts.keys())
 
 print("\n----------------------------------------")
 
+total_categories = len(all_categories)
+
 print(
     f"Kategorien im Training:   "
-    f"{len(train_categories)}/80"
+    f"{len(train_categories)}/{total_categories}"
 )
 
 print(
     f"Kategorien in Validation: "
-    f"{len(val_categories)}/80"
+    f"{len(val_categories)}/{total_categories}"
 )
 
 print(
     f"Kategorien im Test:       "
-    f"{len(test_categories)}/80"
+    f"{len(test_categories)}/{total_categories}"
 )
 
 
 # Fehlende Kategorien
-print("\nFehlende Kategorien:")
 
-print(
-    "Training:",
-    sorted(
-        set(all_categories) - train_categories
-    )
-)
+if not args.summary:
 
-print(
-    "Validation:",
-    sorted(
-        set(all_categories) - val_categories
-    )
-)
+    print("\nFehlende Kategorien:")
 
-print(
-    "Test:",
-    sorted(
-        set(all_categories) - test_categories
+    print(
+        "Training:",
+        sorted(
+            set(all_categories) - train_categories
+        )
     )
-)
+
+    print(
+        "Validation:",
+        sorted(
+            set(all_categories) - val_categories
+        )
+    )
+
+    print(
+        "Test:",
+        sorted(
+            set(all_categories) - test_categories
+        )
+    )
 
 
 # ============================================================
@@ -256,9 +317,9 @@ print("========================================")
 
 if (
     max_deviation <= TOLERANCE
-    and len(train_categories) == 80
-    and len(val_categories) == 80
-    and len(test_categories) == 80
+    and len(train_categories) == total_categories
+    and len(val_categories) == total_categories
+    and len(test_categories) == total_categories
 ):
 
     print(
@@ -267,7 +328,8 @@ if (
     )
 
     print(
-        f"✓ Alle 80 Kategorien sind in allen Splits vertreten."
+        f"✓ Alle {total_categories} Kategorien sind "
+        "in allen Splits vertreten."
     )
 
     print(

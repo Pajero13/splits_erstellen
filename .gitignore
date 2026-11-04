@@ -28,10 +28,21 @@ experiment_dataset_dataset_3/
 experiment_dataset_dataset_4/
 experiment_dataset_dataset_5/
 experiment_dataset_dataset_6/
+unsplash-lite/
+dataset_split_unsplash_1/
+dataset_split_unsplash_2/
+dataset_split_unsplash_3/
+dataset_split_unsplash_4/
+dataset_split_unsplash_5/
+dataset_split_unsplash_6/
+dataset_split_unsplash_7/
+dataset_split_unsplash_8/
+final_dataset/
 
 # Temporäre Dateien
 *.tmp
 *.bak
+*.txt
 
 # Betriebssystem
 .DS_Store
